@@ -26,13 +26,17 @@ jobs:
   lint:
     uses: ./.github/workflows/lint.yml
 
+  # Kein "needs": läuft parallel zu Tests und Linting
+  security:
+    uses: ./.github/workflows/security.yml
+
   build:
-    needs: [tests, e2e, lint]
+    needs: [tests, e2e, lint, security]
     uses: ./.github/workflows/build.yml
 
   tag:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [tests, e2e, lint, build]
+    needs: [tests, e2e, lint, security, build]
     permissions:
       contents: write
     uses: ./.github/workflows/tag.yml

@@ -1,0 +1,64 @@
+name: Security scan
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # 1) Vollständiger Bericht (alle Schweregrade). Bricht nie ab,
+      #    damit der Bericht auch bei Befunden sichtbar bleibt.
+      - name: Create Trivy report
+        # Auf Commit-SHA gepinnt (v0.36.0): Tags können überschrieben werden (Supply-Chain-Angriff März 2026)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs # Dateisystem-Scan: findet alle package-lock.json im Repo
+          scan-ref: .
+          scanners: vuln # nur bekannte Schwachstellen (CVEs)
+          format: table
+          output: trivy-report.txt
+          exit-code: '0'
+        env:
+          TRIVY_INCLUDE_DEV_DEPS: 'true' # devDependencies mitprüfen (Trivy-Standard: aus)
+
+      # 2) Bericht in GitHub Actions nachvollziehbar machen
+      - name: Write report to job summary
+        if: always()
+        run: |
+          {
+            echo "## Trivy Vulnerability Report"
+            echo '```'
+            cat trivy-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-report
+          path: trivy-report.txt
+
+      # 3) Gate: bei HIGH oder CRITICAL schlägt der Job fehl
+      - name: Fail on HIGH or CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: '1'
+          skip-setup-trivy: true # Trivy ist aus Schritt 1 schon installiert
+        env:
+          TRIVY_INCLUDE_DEV_DEPS: 'true'
+          TRIVY_SKIP_DB_UPDATE: 'true' # Datenbank aus Schritt 1 wiederverwenden
+          TRIVY_SKIP_JAVA_DB_UPDATE: 'true'
