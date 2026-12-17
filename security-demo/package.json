@@ -4,6 +4,6 @@
   "private": true,
   "description": "Nur für den Funktionsnachweis des Trivy-Scans in der Pipeline",
   "devDependencies": {
-    "minimist": "1.2.8"
+    "minimist": "1.2.5"
   }
 }
