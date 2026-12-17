@@ -1,0 +1,9 @@
+{
+  "name": "security-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nur für den Funktionsnachweis des Trivy-Scans in der Pipeline",
+  "devDependencies": {
+    "minimist": "1.2.8"
+  }
+}
